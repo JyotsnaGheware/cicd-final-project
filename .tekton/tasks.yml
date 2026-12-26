@@ -7,11 +7,11 @@ spec:
     - name: source
   steps:
     - name: cleanup
-      image: alpine:3.18
+      image: alpine:3.20
       script: |
         #!/bin/sh
-        rm -rf /workspace/source/*
-
+        set -eu
+        find "$(workspaces.source.path)" -mindepth 1 -depth -delete
 ---
 apiVersion: tekton.dev/v1
 kind: Task
@@ -22,10 +22,14 @@ spec:
     - name: source
   steps:
     - name: pytest
-      image: python:3.11
+      image: python:3.11-slim
       workingDir: $(workspaces.source.path)
+      env:
+        - name: PIP_DISABLE_PIP_VERSION_CHECK
+          value: "1"
       script: |
         #!/bin/sh
-        pip install -r requirements.txt
-        pip install pytest
-        python -m pytest tests/
+        set -eu
+        python -m pip install --no-cache-dir -r requirements.txt
+        python -m pip install --no-cache-dir pytest
+        python -m pytest -q tests/
